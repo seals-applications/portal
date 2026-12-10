@@ -6,7 +6,7 @@
 const CONFIG = {
   // GAS Web アプリの URL（デプロイ後の「/exec」で終わる URL）。
   // 空のままだとデモモード（通信せずに画面だけ動く）で起動します。
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbxFV0yghLZJaB2MG4Mrdgpxqet_QaM7WkIL-kh2w_U7kq2wA1vlBhjaSFPRk7W0ubgc4Q/exec',
 
   // 既存の出退勤管理アプリの URL。空なら「準備中」扱い。
   ATTENDANCE_URL: 'https://seals-applications.github.io/kintai/',

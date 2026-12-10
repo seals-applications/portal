@@ -4,7 +4,7 @@
  * - GAS への API 通信（別オリジン）には一切関与しない
  * - 画面を更新したら CACHE_VERSION を上げると古いキャッシュが消える
  */
-const CACHE_VERSION = 'portal-v2';
+const CACHE_VERSION = 'portal-v3';
 const APP_SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
