@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>社内ポータル</title>
+  <meta name="description" content="社内業務ポータル（Zoom URL発行・出退勤・シフト）">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="社内ポータル">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- ===================== ログイン ===================== -->
+    <section class="view view--login" id="view-login" hidden>
+      <div class="login">
+        <img class="login__logo" src="icons/icon.svg" alt="" width="72" height="72">
+        <h1 class="login__title">社内ポータル</h1>
+        <p class="login__lead">社員ID（6桁）とPINでログインしてください。<br>次回からは自動でログインします。</p>
+        <form id="form-login" class="card form" autocomplete="on" novalidate>
+          <label class="field">
+            <span class="field__label">社員ID（6桁）</span>
+            <input id="login-code" name="username" type="text" inputmode="numeric" autocomplete="username"
+                   maxlength="6" placeholder="例）000002" autocapitalize="off" spellcheck="false" required>
+          </label>
+          <label class="field">
+            <span class="field__label">PIN</span>
+            <input id="login-pin" name="password" type="password" inputmode="numeric" autocomplete="current-password" required>
+          </label>
+          <p class="form__error" id="login-error" role="alert" hidden></p>
+          <button class="btn btn--primary btn--block" type="submit">ログイン</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== ホーム ===================== -->
+    <section class="view" id="view-home" hidden>
+      <header class="home-head">
+        <div class="home-name" id="home-name"></div>
+        <div class="home-today" id="greeting"></div>
+      </header>
+      <nav class="menu" aria-label="メニュー">
+        <a class="menu__item" href="#zoom">
+          <span class="menu__icon menu__icon--zoom" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>
+          </span>
+          <span class="menu__text">
+            <span class="menu__title">Zoom URL発行</span>
+            <span class="menu__desc">空き状況の確認・会議URLの発行</span>
+          </span>
+          <svg class="menu__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </a>
+        <a class="menu__item" href="#" id="menu-attendance">
+          <span class="menu__icon menu__icon--clock" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+          </span>
+          <span class="menu__text">
+            <span class="menu__title">出退勤管理</span>
+            <span class="menu__desc" id="attendance-desc">出勤・退勤の打刻</span>
+          </span>
+          <svg class="menu__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </a>
+        <div class="menu__item menu__item--disabled" aria-disabled="true">
+          <span class="menu__icon menu__icon--shift" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          </span>
+          <span class="menu__text">
+            <span class="menu__title">シフト管理</span>
+            <span class="menu__desc">シフトの確認・申請</span>
+          </span>
+          <span class="badge">準備中</span>
+        </div>
+      </nav>
+      <div class="home-foot">
+        <button class="link-btn" id="btn-logout" type="button">ログアウト</button>
+      </div>
+    </section>
+
+    <!-- ===================== Zoom 発行 ===================== -->
+    <section class="view" id="view-zoom" hidden>
+      <header class="bar"><a href="#home" class="back">‹ 戻る</a><h2>Zoom URL発行</h2></header>
+      <!-- 空き状況 -->
+      <section class="card">
+        <div class="card__head">
+          <h2 class="card__title">予約状況</h2>
+          <button class="btn btn--ghost btn--sm" id="btn-refresh" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+            更新
+          </button>
+        </div>
+        <div id="status-list" class="status" aria-live="polite">
+          <p class="muted">読み込み中…</p>
+        </div>
+        <p class="note" id="buffer-note">※ 各会議の終了後10分間は次の会議を入れられません。</p>
+      </section>
+
+      <!-- 発行結果 -->
+      <section class="card card--result" id="result" hidden tabindex="-1">
+        <div class="result__head">
+          <span class="result__check" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          </span>
+          <h2 class="card__title">Zoom URLを発行しました</h2>
+        </div>
+        <dl class="result__list">
+          <div><dt>会議名</dt><dd id="r-topic"></dd></div>
+          <div><dt>日時</dt><dd id="r-when"></dd></div>
+          <div><dt>参加URL</dt><dd><a id="r-url" target="_blank" rel="noopener" class="result__url"></a></dd></div>
+          <div><dt>ミーティングID</dt><dd id="r-id" class="mono"></dd></div>
+          <div><dt>パスコード</dt><dd id="r-pass" class="mono"></dd></div>
+        </dl>
+        <button class="btn btn--primary btn--block btn--lg" id="btn-copy-invite" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          案内文をまるごとコピー
+        </button>
+        <div class="btn-row">
+          <button class="btn btn--outline" id="btn-share" type="button" hidden>共有（LINE等）</button>
+          <button class="btn btn--outline" id="btn-copy-url" type="button">URLだけコピー</button>
+          <a class="btn btn--outline" id="btn-open-zoom" target="_blank" rel="noopener">Zoomを開く</a>
+        </div>
+        <details class="result__preview">
+          <summary>案内文のプレビュー</summary>
+          <pre id="r-invite"></pre>
+        </details>
+        <button class="btn btn--ghost btn--block" id="btn-result-close" type="button">続けて別の会議を発行する</button>
+      </section>
+
+      <!-- 今すぐ開始 -->
+      <section class="card">
+        <h2 class="card__title">今すぐ開始</h2>
+        <p class="muted small">現在時刻から60分間の会議URLを発行します。</p>
+        <p class="warn" id="now-warning" hidden></p>
+        <button class="btn btn--accent btn--block btn--lg" id="btn-now" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>
+          今すぐ開始（60分）
+        </button>
+      </section>
+
+      <!-- 日時指定 -->
+      <section class="card">
+        <h2 class="card__title">日時を指定して予約</h2>
+        <form id="form-schedule" class="form" novalidate>
+          <label class="field">
+            <span class="field__label">開始日時</span>
+            <input id="s-start" type="datetime-local" step="300" required>
+          </label>
+          <fieldset class="field">
+            <legend class="field__label">所要時間</legend>
+            <div class="segmented" id="s-duration">
+              <label><input type="radio" name="duration" value="30"><span>30分</span></label>
+              <label><input type="radio" name="duration" value="60" checked><span>60分</span></label>
+              <label><input type="radio" name="duration" value="90"><span>90分</span></label>
+              <label><input type="radio" name="duration" value="120"><span>120分</span></label>
+            </div>
+          </fieldset>
+          <label class="field">
+            <span class="field__label">会議名</span>
+            <input id="s-topic" type="text" maxlength="100" placeholder="例）〇〇様 打ち合わせ" enterkeyhint="done">
+          </label>
+          <p class="form__hint" id="s-summary"></p>
+          <p class="form__error" id="schedule-error" role="alert" hidden></p>
+          <button class="btn btn--primary btn--block btn--lg" type="submit">この内容で発行する</button>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <!-- 確認ダイアログ -->
+  <dialog class="sheet" id="dlg-confirm">
+    <form method="dialog" class="sheet__body">
+      <p class="sheet__title" id="confirm-title"></p>
+      <p class="sheet__text" id="confirm-text"></p>
+      <button class="btn btn--primary btn--block btn--lg" value="ok" type="submit" id="confirm-ok">発行する</button>
+      <button class="btn btn--ghost btn--block" value="cancel" type="submit">キャンセル</button>
+    </form>
+  </dialog>
+
+  <div class="loading" id="loading" hidden>
+    <div class="loading__box">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="loading-text">処理中…</p>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
